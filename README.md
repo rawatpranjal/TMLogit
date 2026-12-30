@@ -1,16 +1,19 @@
 # TMLogit · Transformer Mixed Logit
 
-TMLogit uses a transformer to learn how preferences vary with a person's history. We test how well three mixed logit models [recover known parameters](#parameter-recovery) and [predict choices for new people](#prediction-on-the-same-people) in simulated data.
+TMLogit compares six ways to predict choices from the same 128 past events. A transformer predicts either two product attribute slopes or a distribution over those slopes. In the mixed models, the simulator draws one pair per person. Each person keeps the same pair for eight choices. All six models estimate a shared price slope.
 
-The transformer maps 128 past events to a joint distribution over two taste coefficients, one per product attribute. The simulator draws one pair per person and uses it for all eight choices. Everyone shares the same price coefficient.
-
-| Model | Predicted from history | Shared or fixed | Run recovery |
+| Model | Predicted from history | Shared across people | Run recovery |
 | --- | --- | --- | --- |
-| Correlated normal | Mean and standard deviation of each coefficient | One shared correlation | [`python normal.py`](normal.py) |
-| Two latent classes | Class probabilities | One shared coefficient pair per class | [`python latent_class.py`](latent_class.py) |
-| Two normal components | Component probabilities, means and standard deviations | Correlation fixed at zero within each component | [`python mixture.py`](mixture.py) |
+| Logit | Two slopes | No nest parameters | [`python logit.py`](logit.py) |
+| Nested logit | Two slopes | Brand nest dissimilarity | [`python nested_logit.py`](nested_logit.py) |
+| Cross-nested logit | Two slopes | Dissimilarity and brand allocation | [`python cross_nested_logit.py`](cross_nested_logit.py) |
+| Correlated normal | Means and standard deviations | One correlation | [`python normal.py`](normal.py) |
+| Two latent classes | Class probabilities | One slope pair per class | [`python latent_class.py`](latent_class.py) |
+| Two normal components | Component probabilities, means and standard deviations | Zero correlation within each component | [`python mixture.py`](mixture.py) |
 
-## Reproduce both experiments
+[Recovery](#parameter-recovery) · [Substitution](#substitution-after-a-price-increase) · [Prediction](#prediction-on-the-same-people) · [Model and notation](#model-and-notation)
+
+## Reproduce the results
 
 With [uv](https://docs.astral.sh/uv/) installed, run the following commands.
 
@@ -23,11 +26,29 @@ uv pip install -r requirements.txt
 python replicate.py
 ```
 
-[`python replicate.py`](replicate.py) runs both synthetic studies on one CPU thread and writes tables, figures and data to a new directory under `runs/`. Run `python tables.py` to lint the math and check the tables against the [reference results](results/README.md). Use `python tables.py runs/full` for your first run.
+[`python replicate.py`](replicate.py) runs six recovery studies and two comparisons on one CPU thread. Each run writes to a new folder under `runs/`. Use `python tables.py` to check the math commands and tables against the [reference results](results/README.md). Use `python tables.py runs/full` to check your first run.
 
 ## Parameter recovery
 
-Each model fits its own simulated population. After the price estimate (true slope −1.10), entries are root mean squared errors. **Mean** and **variance** report the larger error across the two slopes. **Price term** through **Total** use conditional expected utility. **Fixed draw** uses the same component and shocks for both distributions.
+Each model fits choices from its own simulator. We use one seed per study and evaluate on new people. In every plot, the horizontal axis shows the true value, the vertical axis shows the estimate and the dashed line marks equality.
+
+### Logit and the two nested models
+
+The true price slope is −1.10. Where applicable, the true dissimilarity λ is 0.45 and the brand allocation α is 0.65. The first three numeric columns give estimates. From β₁ onward, entries are root mean squared errors (RMSEs) for the slopes and the terms in utility.
+
+| Model | Price slope | λ | α | β₁ | β₂ | Price term | Attribute 1 | Attribute 2 | Total |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Logit | -1.0989 | n/a | n/a | 0.0267 | 0.0259 | 0.0010 | 0.0232 | 0.0224 | 0.0322 |
+| Nested logit | -1.1035 | 0.4560 | n/a | 0.0184 | 0.0226 | 0.0030 | 0.0160 | 0.0196 | 0.0254 |
+| Cross-nested logit | -1.1010 | 0.4521 | 0.6469 | 0.0192 | 0.0197 | 0.0009 | 0.0167 | 0.0170 | 0.0238 |
+
+**Systematic utility** · One point per option in each held-out menu.
+
+![True and recovered price and attribute terms and their sum for the three logit models](results/logit_utility.png)
+
+### Mixed logit
+
+After the price estimate, entries are RMSEs. **Mean** and **variance** give the larger error across the two slopes. **Price term** through **Total** use expected utility given history. **Fixed draw** uses the same component and shocks for both distributions.
 
 | Model | Price slope | Mean | Variance | Price term | Attribute 1 | Attribute 2 | Total | Fixed draw |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -35,24 +56,38 @@ Each model fits its own simulated population. After the price estimate (true slo
 | Two latent classes | -1.0992 | 0.0627 | 0.0590 | 0.0007 | 0.0544 | 0.0346 | 0.0647 | 0.0014 |
 | Two normal components | -1.1049 | 0.0653 | 0.0582 | 0.0043 | 0.0563 | 0.0196 | 0.0598 | 0.0482 |
 
-### True vs. recovered
-
-Each panel shows truth on the horizontal axis and the estimate on the vertical axis. The dashed line marks equality. Scales vary by panel.
-
 **Conditional means and variances** · One point per held-out person.
 
 ![True and recovered means and variances of both slopes, by model](results/moments.png)
 
-**Expected utility** · One point per menu option, before choice noise.
+**Expected utility** · One point per option in each held-out menu.
 
 ![True and recovered price and attribute contributions and their sum, by model](results/utility.png)
 
+## Substitution after a price increase
+
+All three models fit the same cross-nested sample. We raise each price by 0.5 in turn. If A1 costs more, A2 shares its brand, B1 shares its style and B2 shares neither. **NLL** is negative log likelihood per held-out choice before the increase. The remaining columns give RMSEs for changes in choice probability.
+
+| Model | NLL | Own | Same brand | Same style | Neither |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Logit | 0.810155 | 0.01564 | 0.01306 | 0.00680 | 0.00855 |
+| Nested logit | 0.802606 | 0.00913 | 0.00479 | 0.00743 | 0.00418 |
+| Cross-nested logit | 0.796206 | 0.00200 | 0.00141 | 0.00110 | 0.00086 |
+| Known distribution | 0.796052 | 0.00000 | 0.00000 | 0.00000 | 0.00000 |
+
+**Change in probability** · One point per menu and price increase. Both axes use probability units.
+
+![True and predicted price effects on the product itself and the three substitutes](results/substitution.png)
+
 ## Prediction on the same people
 
-A mixture of two normals generated the common sample. Entries give negative log likelihood per choice. Lower is better. **Panel** gives the quadrature order per dimension in parentheses. **Choice 4** uses history alone or updates the taste distribution with choices 1–3. The last two rows use known moments or the full generating distribution. Each model uses one start.
+All six models fit the same sample from a mixture of two normals with no nests. Entries are held-out NLL per choice. Lower is better. **Choice 4** uses history alone or also uses the first three choices to update the taste distribution. The first three models use fixed slopes given history and need no update or numerical integration. Parentheses give the quadrature order for continuous tastes. The last two rows use known moments or the known distribution.
 
 | Model | Panel (41) | Panel (81) | Choice 1 | Choice 4, prior | Choice 4, updated |
 | --- | ---: | ---: | ---: | ---: | ---: |
+| Logit | 1.194029 | n/a | 1.201363 | 1.174010 | 1.174010 |
+| Nested logit | 1.195679 | n/a | 1.203187 | 1.175488 | 1.175488 |
+| Cross-nested logit | 1.195547 | n/a | 1.202640 | 1.175491 | 1.175491 |
 | Correlated normal | 1.008340 | 1.008336 | 1.165801 | 1.137818 | 0.975010 |
 | Two latent classes | 1.011386 | 1.011386 | 1.165558 | 1.141861 | 0.978343 |
 | Two normal components | 0.994694 | 0.994694 | 1.163331 | 1.136387 | 0.961230 |
@@ -75,7 +110,7 @@ U_{itj} &= V_{itj}(\beta_i)+\varepsilon_{itj}.
 \end{aligned}
 $$
 
-Independent standard Gumbel errors $\varepsilon_{itj}$ give the conditional logit probability
+For logit and the three mixed models, independent standard Gumbel errors $\varepsilon_{itj}$ give the conditional logit probability
 
 $$
 P_{itj}(\beta)=
@@ -102,7 +137,33 @@ $Q_d$ and $K_d$ return learned vectors of length 24. $B_d$ and $E_d$ return scal
 > [!NOTE]
 > The encoder runs once per person in each forward pass. All menus, options and integration points reuse $h_i$.
 
-### Three taste distributions
+### Logit, nested logit and cross-nested logit
+
+The transformer predicts $\beta_i=W h_i+b$ directly. Fix one person and occasion and write $V_j=V_{itj}(\beta_i)$. The alternatives are A1, A2, B1 and B2. The letter gives the brand and the number gives the style. Each product belongs to a brand pair $B(j)$ and a style pair $S(j)$. The labels enter the choice rule only.
+
+For a pair $m$ that contains $j$, define its contribution to the numerator using the shared dissimilarity $\lambda\in(0,1)$.
+
+$$
+R_{jm} = \exp(V_j/\lambda)
+\left(\sum_{k\in m}\exp(V_k/\lambda)\right)^{\lambda-1}.
+$$
+
+$$
+P_j=\frac{A_j}{\sum_{k=1}^{4}A_k},
+\qquad A_j=
+\begin{cases}
+\exp V_j & \text{logit},\\
+R_{j,B(j)} & \text{nested logit},\\
+\alpha R_{j,B(j)}+(1-\alpha)R_{j,S(j)} & \text{cross-nested logit}.
+\end{cases}
+$$
+
+Each nested model estimates its own $\lambda$. Cross-nested logit also estimates the brand weight $\alpha\in(0,1)$. These parameters use sigmoid transforms. The [likelihood](logit.py) sums the log probabilities of the eight observed choices for each person. The [independent calculation](nest_simulation.py) sums over nests using the probability of the nest times the conditional probability of the product.
+
+> [!NOTE]
+> The allocation $\alpha$ determines nest membership. The price experiment measures how demand changes. At $\lambda=1$ both nested models reduce to logit and the choice probabilities no longer depend on $\alpha$.
+
+### Three mixed logit distributions
 
 Let $C_i$ select one of $K$ components with $\Pr(C_i=k\mid h_i)=\pi_{ik}$ and let $z_i\sim\mathcal N(0,I_2)$ be independent of the component and history. Each $D$ is a diagonal matrix of standard deviations.
 
@@ -115,7 +176,7 @@ m_{C_i} & \text{two latent classes},\\
 \end{cases}
 $$
 
-- **[Correlated normal](normal.py)** learns $\mu_i,D_i$ from history. A shared scalar $\lambda$ sets $\rho=\lambda/\sqrt{1+\lambda^2}$ and the factor $L$ below.
+- **[Correlated normal](normal.py)** learns $\mu_i,D_i$ from history. A shared scalar $c$ sets $\rho=c/\sqrt{1+c^2}$ and the factor $L$ below.
 - **[Latent classes](latent_class.py)** learn $\pi_i$ from history and share the two taste vectors $m_1,m_2$ across people.
 - **[Normal mixture](mixture.py)** learns $\pi_i,\mu_{ik},D_{ik}$ from history. The slopes are independent within each component given history.
 
@@ -129,7 +190,7 @@ L=\begin{pmatrix}
 \quad\text{(correlated normal).}
 $$
 
-### What the figures measure
+### Conditional moments for mixed logit
 
 Let $m_{ik}$ and $S_{ik}$ denote the mean and covariance in component $k$. The [conditional moments](evaluation.py) are
 
@@ -141,9 +202,9 @@ $$
 \end{aligned}
 $$
 
-The first grid plots $\bar\beta_i$ and the diagonal of $\Sigma_i$. The second uses [each term](utility.py) of $V_{itj}(\bar\beta_i)$. For latent classes, $S_{ik}=0$, so all variation comes from differences between class centers.
+The [moments grid](results/moments.png) plots $\bar\beta_i$ and the diagonal of $\Sigma_i$. The [expected utility grid](results/utility.png) uses [each term](utility.py) of $V_{itj}(\bar\beta_i)$. For latent classes, $S_{ik}=0$, so all variation comes from differences between class centers.
 
-### Panel likelihood
+### Mixed logit panel likelihood
 
 Let $y_{it}$ denote the observed choice. For component $k$, transform fixed quadrature node $z_r$ into $\beta_{ikr}$ using the relevant distribution above. With normalized node weights $w_r$, the [optimizer](estimation.py) minimizes
 
@@ -161,6 +222,7 @@ The correlated normal has $K=1$ and $\pi_{i1}=1$. Both mixtures have $K=2$. Each
 
 ## Connections to the literature
 
+- [Train, chapter 4, sections 4.2 and 4.4](https://eml.berkeley.edu/books/choice2nd/Ch04_p76-96.pdf) describes nested and generalized nested logit. As in [Biogeme's cross-nested example](https://biogeme.epfl.ch/sphinx/auto_examples/swissmetro/plot_b11a_cnl.html), the two allocations sum to one. Here all products share one split and all nests share one dissimilarity.
 - [Train, *Discrete Choice Methods with Simulation*, chapter 6, p. 146, equations 6.2–6.3](https://eml.berkeley.edu/books/choice2nd/Ch06_p134-150.pdf) gives the panel likelihood. TMLogit conditions the mixing distribution on the encoded history.
 - [Chen et al., *PinFM*, section 4.1, p. 5](https://arxiv.org/pdf/2507.12704v3#page=5) reuse sequence information across many candidate items. We reuse one history representation across menus and integration points. The two query heads and category ranks are specific to this simulation.
 - [Li et al., *A mixture density network-embedded logit model*, equations 22–27, PDF pp. 10–12 and 29](https://doi.org/10.1016/j.tre.2026.104940) motivate the neural mixture with diagonal component covariances. Their model uses demographics, a Gumbel-softmax approximation and independent draws across choices. Our version uses event histories, sums over both components exactly and holds one taste vector fixed per person.

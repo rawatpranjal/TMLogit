@@ -2,9 +2,25 @@
 
 Run `python replicate.py` from the repository root to regenerate the tables and figures. See [versions and seeds](recipe.json) and the [pinned dependencies](../requirements.txt). CPU libraries can affect the final digits.
 
-[Each history](../simulation.py) contains six events per category for 16 categories, followed by 32 distractors. The two signals depend on the second most recent event in category A and the third most recent event in category B. Both studies evaluate 2,048 new people per model.
+[Each history](../simulation.py) contains six events per category for 16 categories, followed by 32 distractors. The two signals depend on the second most recent event in category A and the third most recent event in category B. Each study evaluates 2,048 new people per model. All models in a comparison use the same training and holdout panels. Each fit uses one start.
 
-## Recovery on three separate populations
+## Logit, nested logit and cross-nested logit
+
+[The generator](../nest_simulation.py) uses the two mean functions from the normal model as fixed slopes given history. The three recovery samples share the histories, menus and uniforms of 32,768 training people. Each model generates its own choices. The labels `logit`, `nested` and `cross` identify the three choice rules.
+
+| File | Contents |
+| --- | --- |
+| [logit_recovery.json](logit_recovery.json) | True and fitted parameters, errors for both slopes and all utility terms, choice probabilities, history swaps and loss relative to the generator |
+| [logit_utility.png](logit_utility.png) | True and fitted systematic utility for every held-out option |
+| [substitution.json](substitution.json) | Held-out loss, average true and fitted changes in choice probability, and errors for each destination |
+| [substitution.png](substitution.png) | Changes for each of four separate price increases in every held-out menu |
+| [nest_checks.json](nest_checks.json) | Probability, panel likelihood, gradient, special case and relabeling checks |
+
+The [recovery checks](../nest_evaluation.py) use absolute error below 0.03 for the price slope and 0.04 for each nest parameter. RMSE limits are 0.08 per taste coefficient and 0.10 per utility term including the total. Excess loss must be below 0.003 per choice. The paired standard error uses variation across people. For each query, we swap the target value with the fifth most recent value in its category. Among histories that change, the direction of each slope change must agree with the simulator more than 95% of the time.
+
+The substitution study reuses the cross-nested recovery fit and trains logit and nested logit on those same choices. Menu order is A1, A2, B1, B2. A and B denote brands. Styles 1 and 2 denote running and walking shoes. Each experiment raises one price by 0.5 from the original menu. Errors use all four changes per menu before averaging.
+
+## Mixed logit recovery
 
 Each model trains on 32,768 people. The generator uses soft attention over events. See `reads` and `HEAD` in [simulation.py](../simulation.py). The final fit uses epoch 28. Epoch 21 precedes the two increases in quadrature order. The label `class` means two latent classes. Component indices start at zero.
 
@@ -22,11 +38,12 @@ Each model trains on 32,768 people. The generator uses soft attention over event
 
 In the utility file, `expected` compares conditional means. For `fixed_draw`, the evaluator supplies the same component and shocks to the generator and the fitted distribution. The `hidden_draw` and `oracle_hidden` rows compare realized systematic utility with the fitted and true conditional means, respectively. All exclude Gumbel noise. To attribute the error in expected utility, first change the weights at true centers and then change the centers at fitted weights. These signed changes add up. Their RMSEs generally do not.
 
-## Comparison on one population
+## Prediction on one population
 
-All three models train on the same 8,192 people. The generator uses the two target values directly. See `population` in [simulation.py](../simulation.py) and the two training schedules in [estimation.py](../estimation.py).
+All six models train on the same 8,192 people. The generator uses the two target values directly. See `population` in [simulation.py](../simulation.py) and the two training schedules in [estimation.py](../estimation.py).
 
-- [comparison.json](comparison.json) gives average losses and paired differences. The `moment_rmse` order is mean 1, mean 2, variance 1, variance 2, covariance and correlation. Utility arrays give price, attribute 1, attribute 2 and total. The price experiment raises option zero's first-menu price by 0.5.
+- [logit_comparison.json](logit_comparison.json) gives the exact panel and single-choice losses for the three models with tastes fixed by history. These models do not require quadrature. The population has no nests, so this comparison tests prediction only.
+- [comparison.json](comparison.json) gives average losses and paired differences for the mixed models and the two known distributions. The `moment_rmse` order is mean 1, mean 2, variance 1, variance 2, covariance and correlation. Utility arrays give price, attribute 1, attribute 2 and total. The price experiment raises option zero's first-menu price by 0.5.
 - [comparison_cells.csv](comparison_cells.csv) gives conditional moments in the four groups defined by the target bits.
 - [audit.json](audit.json) compares the 13 and 41 node rules with an 81 node rule at fixed model weights. The largest change in an individual log probability can be much larger than the change in average loss.
 
