@@ -21,7 +21,7 @@ uv pip install -r requirements.txt
 python replicate.py
 ```
 
-[`python replicate.py`](replicate.py) runs both synthetic studies on one CPU thread and writes tables, figures and data to a new directory under `runs/`. Use `python tables.py` to check the [reference results](results/README.md) or `python tables.py runs/full` to check your first run.
+[`python replicate.py`](replicate.py) runs both synthetic studies on one CPU thread and writes tables, figures and data to a new directory under `runs/`. Run `python tables.py` to lint the math and check the tables against the [reference results](results/README.md). Use `python tables.py runs/full` for your first run.
 
 ## Parameter recovery
 
@@ -95,7 +95,7 @@ h_i&=a_i+f(a_i).
 \end{aligned}
 $$
 
-$Q_d$ and $K_d$ return learned vectors of length 24. $B_d$ and $E_d$ return scalars. The residual network $f$ combines the two heads. A linear layer $W h_i+b$ gives the history-dependent parameters. A raw scale $\xi$ gives a standard deviation $\log(1+\exp\xi)$. For two components, the log odds $\eta_i$ give $\pi_i=\operatorname{softmax}(0,\eta_i)$.
+$Q_d$ and $K_d$ return learned vectors of length 24. $B_d$ and $E_d$ return scalars. The residual network $f$ combines the two heads. A linear layer $W h_i+b$ gives the history-dependent parameters. A raw scale $\xi$ gives a standard deviation $\log(1+\exp\xi)$. For two components, the log odds $\eta_i$ give $\pi_i=\mathrm{softmax}(0,\eta_i)$.
 
 > [!NOTE]
 > The encoder runs once per person in each forward pass. All menus, options and integration points reuse $h_i$.
@@ -123,7 +123,7 @@ L=\begin{pmatrix}
 \rho & \sqrt{1-\rho^2}
 \end{pmatrix},
 \qquad
-\operatorname{Var}(\beta_i\mid h_i)=D_iLL^\top D_i
+\mathrm{Var}(\beta_i\mid h_i)=D_iLL^\top D_i
 \quad\text{(correlated normal).}
 $$
 
