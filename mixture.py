@@ -17,7 +17,7 @@ class Mixture(PanelLogit):
 
     def distribution(self, history):
         out = self.head(self.encoder(history))
-        log_weight = log_weights(out[:, :1])
+        log_weight = log_weights(out)
         mean = out[:, 1:5].reshape(-1, 2, 2)
         sd = F.softplus(out[:, 5:].reshape(-1, 2, 2))
         # Zero within-component correlation. Mixing can still correlate slopes.

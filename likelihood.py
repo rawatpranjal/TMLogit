@@ -8,8 +8,11 @@ from torch.nn import functional as F
 from transformer import Encoder
 
 
-def log_weights(log_odds):
-    """Component zero is the reference category."""
+def log_weights(output):
+    """The first head output is the log odds against component zero."""
+    # Use the same column slice for both heads, including the one-column class
+    # head. Its gradient layout affects the rounding of float32 reductions.
+    log_odds = output[:, :1]
     return F.log_softmax(
         torch.cat([torch.zeros_like(log_odds), log_odds], dim=1), dim=1
     )
