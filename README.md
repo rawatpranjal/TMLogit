@@ -78,7 +78,7 @@ For event $s$, let $c_{is}$ be its category, $v_{is}$ its binary value and $r_{i
 $$
 \begin{aligned}
 u_{ids} &= Q_d(q_{id})^\top K_d(c_{is})/\sqrt{24}+B_d(r_{is}),\\
-a_{id} &= \sum_{s=1}^{128} \frac{\exp(u_{ids})}{\sum_{l=1}^{128}\exp(u_{idl})} E_d(v_{is}),\qquad d\in\{1,2\},\\
+a_{id} &= \sum_{s=1}^{128} \frac{\exp(u_{ids})}{\sum_{l=1}^{128}\exp(u_{idl})} E_d(v_{is}),\qquad d\in\lbrace 1,2\rbrace,\\
 h_i &= a_i+f(a_i).
 \end{aligned}
 $$
@@ -104,7 +104,10 @@ With $D_i$ the diagonal matrix of conditional standard deviations, the condition
 
 $$
 b_i=\mu_i+D_iLz_i,\qquad
-L=\begin{pmatrix}1&0\\a/\sqrt{1+a^2}&1/\sqrt{1+a^2}\end{pmatrix},
+L=\begin{pmatrix}
+1&0\\
+a/\sqrt{1+a^2}&1/\sqrt{1+a^2}
+\end{pmatrix},
 \qquad \rho=\frac{a}{\sqrt{1+a^2}}.
 $$
 
@@ -113,7 +116,7 @@ $$
 The transformer gives the probability of class $k$. Each class has one learned taste vector $m_k$.
 
 $$
-\Pr(C_i=k\mid h_i)=\pi_{ik}, \qquad b_i=m_{C_i},\qquad k\in\{1,2\}.
+\Pr(C_i=k\mid h_i)=\pi_{ik}, \qquad b_i=m_{C_i},\qquad k\in\lbrace 1,2\rbrace.
 $$
 
 **[Two normal components](mixture.py)**
@@ -144,7 +147,7 @@ The number of nodes grows exponentially with the number of random slopes. The de
 [`simulation.py`](simulation.py) draws six events for each of 16 categories, then appends 32 distractors from other categories. Each event has a binary value. The two queries refer to categories in the first 96 events. Prices and attributes are independent uniforms on $[-1.5,1.5]$. Only histories, queries, menus and choices reach the estimator.
 
 - **Recovery, seed 8241.** The generator scores each event with 10 for a matching category plus 6 for the target rank within its category. The ranks are second most recent for query A and third for B. Softmax weights average the signed event values. The `HEAD` arrays in [simulation.py](simulation.py) map these two summaries to the true parameters. A separate [specification check](results/specification.json) constructs a network that realizes each generator, then discards it. Training starts with equal rank biases and no target ranks.
-- **Comparison, seed 7319.** Read the two target values directly and code them as $a,b\in\{-1,1\}$. The positive component has probability $s=0.5+0.2a+0.1b$. The centers are $\pm(1.25,0.80)$ and both components have standard deviations $2\sqrt{s(1-s)}(0.57,0.68)$. The estimator sees the queries and must learn which past occurrences matter.
+- **Comparison, seed 7319.** Read the two target values directly and code them as $a,b\in\lbrace -1,1\rbrace$. The positive component has probability $s=0.5+0.2a+0.1b$. The centers are $\pm(1.25,0.80)$ and both components have standard deviations $2\sqrt{s(1-s)}(0.57,0.68)$. The estimator sees the queries and must learn which past occurrences matter.
 - **Estimation.** Adam uses batches of 256 complete panels, gradient clipping at norm 1 and a cosine learning rate starting at 0.025. Recovery trains for 28 epochs with 7, 13 and 19 nodes per dimension for 21, 5 and 2 epochs. Comparison trains for 24 epochs with 7 and 13 nodes for 20 and 4 epochs. We use the final weights throughout. In recovery, epoch 21 is retained only for a diagnostic. The mean first coordinate on 1,024 training histories sets a single component order for each recovery fit.
 - **Evaluation.** [`evaluation.py`](evaluation.py) recomputes the panel probabilities in NumPy. [`recovery.py`](recovery.py) checks the parameters, history swaps and the [19, 41 and 61 node scores](results/likelihood.csv). [`utility.py`](utility.py) separates price, centers, class probabilities and shocks. [`comparison.py`](comparison.py) scores the common sample and checks integration up to 81 nodes per dimension.
 
