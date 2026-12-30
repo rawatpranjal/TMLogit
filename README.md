@@ -1,12 +1,14 @@
 # TMLogit · Transformer Mixed Logit
 
-A transformer reads a person's history and predicts a distribution of tastes. Each person draws one pair of slopes from that distribution and keeps it across eight choices.
+TMLogit uses a transformer to learn how preferences vary with a person's history. We test how well three mixed logit models [recover known parameters](#parameter-recovery) and [predict choices for new people](#prediction-on-the-same-people) in simulated data.
 
-| Run one recovery study | Learned from history | Shared across people |
-| --- | --- | --- |
-| [`python normal.py`](normal.py) | Two means and two standard deviations | One correlation |
-| [`python latent_class.py`](latent_class.py) | Class probabilities | Two taste vectors |
-| [`python mixture.py`](mixture.py) | Component probabilities, means and standard deviations | Zero correlation within components |
+The transformer maps 128 past events to a joint distribution over two taste coefficients, one per product attribute. The simulator draws one pair per person and uses it for all eight choices. Everyone shares the same price coefficient.
+
+| Model | Predicted from history | Shared or fixed | Run recovery |
+| --- | --- | --- | --- |
+| Correlated normal | Mean and standard deviation of each coefficient | One shared correlation | [`python normal.py`](normal.py) |
+| Two latent classes | Class probabilities | One shared coefficient pair per class | [`python latent_class.py`](latent_class.py) |
+| Two normal components | Component probabilities, means and standard deviations | Correlation fixed at zero within each component | [`python mixture.py`](mixture.py) |
 
 ## Reproduce both experiments
 
