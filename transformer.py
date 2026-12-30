@@ -49,12 +49,17 @@ class Encoder(nn.Module):
         nn.init.zeros_(self.ff[-1].weight)
         nn.init.zeros_(self.ff[-1].bias)
 
-    def forward(self, h):
+    def attention(self, h):
+        """Return the two distributions over events used in the forward pass."""
         # Evaluate the query-key dot products once for the small vocabulary.
         scores = (self.q @ self.k.transpose(-1, -2)) / math.sqrt(self.q.size(-1))
         heads = torch.arange(2, device=h.keys.device)
         logits = scores[heads, h.queries].gather(2, h.keys[:, None].expand(-1, 2, -1))
         logits = logits + self.rank[:, h.ranks].transpose(0, 1)
+        return logits.softmax(-1)
+
+    def forward(self, h):
+        weights = self.attention(h)
         values = self.v[:, h.values].transpose(0, 1)
-        a = (logits.softmax(-1) * values).sum(-1)
+        a = (weights * values).sum(-1)
         return a + self.ff(a)

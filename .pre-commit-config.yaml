@@ -5,5 +5,5 @@ repos:
         name: Check GitHub math macros and reference tables
         entry: python3 tables.py
         language: system
-        files: ^(README\.md|tables\.py|results/.*\.(csv|json))$
+        files: ^(README\.md|study\.md|tables\.py|results/.*\.(csv|json|png))$
         pass_filenames: false

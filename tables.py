@@ -1,4 +1,4 @@
-"""Render the tables and check the README using only the standard library."""
+"""Check the overview and study tables using only the standard library."""
 
 import csv
 import json
@@ -112,14 +112,17 @@ def substitution_table(root):
     )
 
 
+def choice_shares(row):
+    best = max(row["p"])
+    return [f"**{v:.1%}**" if v == best else f"{v:.1%}" for v in row["p"]]
+
+
 def format_shoppers(example):
     rows = []
     for family, pair in example["models"].items():
         for i, row in enumerate(pair, 1):
             means = [f"{b:.2f}" for b in row["mean"]]
-            p = row["p"]
-            shares = [f"**{v:.1%}**" if v == max(p) else f"{v:.1%}" for v in p]
-            rows.append([NAMES[family], str(i), *means, *shares])
+            rows.append([NAMES[family], str(i), *means, *choice_shares(row)])
     return markdown(
         ["Model", "Shopper", "Mean β₁", "Mean β₂", "A1", "A2", "B1", "B2"], rows
     )
@@ -127,6 +130,32 @@ def format_shoppers(example):
 
 def shopper_table(root):
     return format_shoppers(json.loads((root / "shoppers.json").read_text()))
+
+
+def format_example(data, report):
+    a, b = report["target_events"]
+    rows = []
+    for i, row in enumerate(data["models"]["mixture"]):
+        values = data["history"]["values"][i]
+        weights = " / ".join(f"{w:.1%}" for w in row["fit"]["weight"])
+        rows.append(
+            [
+                str(i + 1),
+                f"{values[a - 1]}, {values[b - 1]}",
+                weights,
+                *choice_shares(row),
+            ]
+        )
+    return markdown(
+        ["Shopper", f"Values at {a}, {b}", "Mixture weights", "A1", "A2", "B1", "B2"],
+        rows,
+    )
+
+
+def example_table(root):
+    data = json.loads((root / "shoppers.json").read_text())
+    report = json.loads((root / "attention.json").read_text())
+    return format_example(data, report)
 
 
 def comparison_table(root):
@@ -166,7 +195,7 @@ VERIFIED_MACROS = set(
 )
 
 
-def lint_math(readme):
+def lint_math(readme, filename="README.md"):
     errors = []
     for expr in re.finditer(r"\$\$.*?\$\$|\$[^$\n]+\$|```math\n.*?```", readme, re.S):
         for macro in re.finditer(r"\\([A-Za-z]+)", expr.group()):
@@ -178,14 +207,22 @@ def lint_math(readme):
                 if macro[1] == "operatorname"
                 else f"Verify {macro[0]} in GitHub's math renderer."
             )
-            errors.append(f"README.md:{line}: {hint}")
+            errors.append(f"{filename}:{line}: {hint}")
     if errors:
         raise SystemExit("\n".join(errors))
 
 
 def check_readme(root):
     readme = (ROOT / "README.md").read_text()
+    study = (ROOT / "study.md").read_text()
     lint_math(readme)
+    lint_math(study, "study.md")
+    if example_table(root) not in readme:
+        raise SystemExit(f"README.md differs from {root}:\n{example_table(root)}")
+    for name in ("architecture", "recovery", "attention"):
+        image = f"{name}.png"
+        if f"(results/{image})" not in readme or not (root / image).is_file():
+            raise SystemExit(f"Missing {image} in README.md or {root}")
     for render in (
         logit_table,
         recovery_table,
@@ -194,9 +231,11 @@ def check_readme(root):
         shopper_table,
     ):
         table = render(root)
-        if table not in readme:
-            raise SystemExit(f"README differs from {root}:\n{table}")
-    print(f"All five tables match the README at displayed precision ({root}).")
+        if table not in study:
+            raise SystemExit(f"study.md differs from {root}:\n{table}")
+    print(
+        f"All six tables match the overview and study at displayed precision ({root})."
+    )
 
 
 if __name__ == "__main__":

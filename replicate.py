@@ -12,8 +12,10 @@ import numpy as np
 import scipy
 import torch
 
+import diagrams
 import nest_evaluation
 import nest_simulation
+from attention import inspect_attention
 from checks import checks, specification
 from comparison import compare
 from estimation import fit, predict
@@ -59,6 +61,8 @@ def recovery_study(models, out):
         evaluate(family, x, draws, predictions, table)
         points[family] = recovery_points(family, x, draws, predictions)
     plot_recovery(points, out)
+    if "mixture" in points:
+        diagrams.recovery(points["mixture"]["utility"], out)
     for group, rows in table.items():
         write_csv(out / f"{group}.csv", rows)
     failed = [r for r in table["flags"] if not r["passed"]]
@@ -113,6 +117,10 @@ def comparison_study(models, logits, out):
     shoppers = example(x, predictions)
     write_json(out / "shoppers.json", shoppers)
     plot_histories(shoppers["history"], out)
+    report = inspect_attention(fits["mixture"], x, predictions["mixture"], shoppers)
+    write_json(out / "attention.json", report)
+    diagrams.attention(report, out)
+    diagrams.architecture(out)
     results, audits, cells = compare(x, bits, beta, predictions)
     write_json(out / "comparison.json", results)
     write_json(out / "audit.json", audits)

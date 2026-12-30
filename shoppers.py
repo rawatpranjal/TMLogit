@@ -7,7 +7,7 @@ from scipy.special import softmax
 
 from evaluation import unpack
 from simulation import swapped, targets
-from tables import ROOT, format_shoppers
+from tables import ROOT, format_example, format_shoppers
 
 # Rows: A1, A2, B1, B2. Columns: centered price, attribute 1, attribute 2.
 MENU = [[0, -1.25, -1.25], [0, -1.25, 1.25], [0, 1.25, -1.25], [0, 1.25, 1.25]]
@@ -87,6 +87,11 @@ if __name__ == "__main__":
         default=0,
         help="Centered price of A1 for both shoppers",
     )
+    parser.add_argument(
+        "--weights",
+        action="store_true",
+        help="Show the normal mixture's attention and component weights",
+    )
     args = parser.parse_args()
     saved = json.loads((ROOT / "results/shoppers.json").read_text())
     menu = np.array(saved["menu"], dtype=float)
@@ -99,4 +104,16 @@ if __name__ == "__main__":
             if args.a1_price == saved["menu"][0][0]:
                 np.testing.assert_allclose(p, row["p"], atol=1e-12, rtol=0)
             row["p"] = p
-    print(format_shoppers(saved))
+    if args.weights:
+        report = json.loads((ROOT / "results/attention.json").read_text())
+        for j, event in enumerate(report["target_events"]):
+            mass = report["weights"][j][event - 1]
+            hits = report["top_hits"][j]
+            print(
+                f"Head {j + 1} gives event {event} a weight of {mass:.1%}. "
+                f"The target ranks first in {hits:,} of {report['people']:,} histories."
+            )
+        print()
+        print(format_example(saved, report))
+    else:
+        print(format_shoppers(saved))
