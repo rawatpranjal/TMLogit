@@ -47,6 +47,12 @@ All six models train on the same 8,192 people. The generator uses the two target
 - [comparison_cells.csv](comparison_cells.csv) gives conditional moments in the four groups defined by the target bits.
 - [audit.json](audit.json) compares the 13 and 41 node rules with an 81 node rule at fixed model weights. The largest change in an individual log probability can be much larger than the change in average loss.
 
+### Two shoppers
+
+[The example](../shoppers.py) uses the first holdout history where both swaps change a value and the two original target values differ. Selection uses only the history and queries. The two shoppers are variants of this one history. Swapping events 41 and 80 in category 4 gives shopper 1. Swapping events 8 and 55 in category 8 gives shopper 2. The [timeline](histories.png) counts from 1 at the oldest event. The target values at events 80 and 55 are both zero for shopper 1 and both one for shopper 2.
+
+[The saved example](shoppers.json) contains both histories' values and the fitted taste distributions from the three mixed models above. The example menu sets centered prices to zero. Attribute 1 is −1.25 for brand A and +1.25 for brand B. Attribute 2 is −1.25 for running shoes and +1.25 for walking shoes. The code averages first-choice probabilities over tastes before any panel choices. It sums over classes exactly and uses 81 Gauss-Hermite nodes per dimension for each normal component.
+
 ## Numerical checks
 
 [checks.json](checks.json) records differences from direct probabilities and finite differences. [specification.json](specification.json) checks that a separate network can represent each recovery generator before estimation starts. See the [main README](../README.md) for the equations and table checks.

@@ -2,7 +2,7 @@
 
 TMLogit uses a shopper's history to predict repeated choices. Six models share one transformer architecture. They differ in how products compete and how much tastes can vary among shoppers with the same history.
 
-[Choice problem](#the-choice-problem) · [Models](#model-and-notation) · [Recovery](#parameter-recovery) · [Comparisons](#model-comparisons) · [Replication](#reproduce-the-results)
+[Choice problem](#the-choice-problem) · [Models](#model-and-notation) · [Recovery](#parameter-recovery) · [Comparisons](#model-comparisons) · [Two shoppers](#same-menu-different-histories) · [Replication](#reproduce-the-results)
 
 ## The choice problem
 
@@ -220,6 +220,23 @@ All six models fit choices from a mixture of two normals with no nests. Lower NL
 | Two normal components | 0.994694 | 0.994694 | 1.163331 | 1.136387 | 0.961230 |
 | Known moments, normal shape | 1.006872 | 1.006873 | 1.164579 | 1.132026 | 0.972751 |
 | Known distribution | 0.993189 | 0.993189 | 1.160930 | 1.129849 | 0.960629 |
+
+### Same menu, different histories
+
+Two simulated shoppers see the same four shoes at equal prices. Their category queries, counts of zeros and ones in each category, and last 32 events are identical. Only two pairs of earlier values switch places. The means describe each shopper's predicted tastes. **Bold** marks the most likely first choice.
+
+![The two histories differ only where events 8 and 55 exchange values and events 41 and 80 exchange values.](results/histories.png)
+
+| Model | Shopper | Mean β₁ | Mean β₂ | A1 | A2 | B1 | B2 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Correlated normal | 1 | -0.62 | -0.39 | **49.8%** | 16.4% | 13.2% | 20.6% |
+| Correlated normal | 2 | 0.99 | 0.59 | 13.7% | 10.8% | 16.1% | **59.4%** |
+| Two latent classes | 1 | -0.49 | -0.32 | **58.5%** | 11.1% | 7.4% | 23.0% |
+| Two latent classes | 2 | 0.68 | 0.43 | 16.3% | 6.6% | 12.0% | **65.1%** |
+| Two normal components | 1 | -0.64 | -0.39 | **57.9%** | 14.4% | 7.8% | 19.8% |
+| Two normal components | 2 | 0.75 | 0.45 | 15.7% | 7.8% | 16.1% | **60.5%** |
+
+[Run the example](shoppers.py) from the [saved fits](results/README.md#two-shoppers) with `python shoppers.py`. To raise the price of A1 for both shoppers, run `python shoppers.py --a1-price 0.5`.
 
 ## Reproduce the results
 
