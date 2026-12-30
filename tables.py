@@ -1,7 +1,8 @@
-"""Render both README tables from aggregate outputs. No model or data needed."""
+"""Render the tables and check the README using only the standard library."""
 
 import csv
 import json
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -91,8 +92,35 @@ def comparison_table(root):
     )
 
 
+# These commands rendered as MathML on the public GitHub page. Check new
+# commands in a browser before adding them. The Markdown API alone can miss errors.
+VERIFIED_MACROS = set(
+    """Pr Sigma bar begin beta ell end eta exp frac gamma in lambda lbrace ldots
+    left log mathcal mathrm mid mu pi prod qquad quad rbrace rho right sim sqrt
+    sum text top underbrace varepsilon xi""".split()
+)
+
+
+def lint_math(readme):
+    errors = []
+    for expr in re.finditer(r"\$\$.*?\$\$|\$[^$\n]+\$|```math\n.*?```", readme, re.S):
+        for macro in re.finditer(r"\\([A-Za-z]+)", expr.group()):
+            if macro[1] in VERIFIED_MACROS:
+                continue
+            line = readme.count("\n", 0, expr.start() + macro.start()) + 1
+            hint = (
+                r"GitHub rejects \operatorname. Use \mathrm instead."
+                if macro[1] == "operatorname"
+                else f"Verify {macro[0]} in GitHub's math renderer."
+            )
+            errors.append(f"README.md:{line}: {hint}")
+    if errors:
+        raise SystemExit("\n".join(errors))
+
+
 def check_readme(root):
     readme = (ROOT / "README.md").read_text()
+    lint_math(readme)
     for table in (recovery_table(root), comparison_table(root)):
         if table not in readme:
             raise SystemExit(f"README differs from {root}:\n{table}")

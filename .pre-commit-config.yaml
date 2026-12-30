@@ -1,0 +1,9 @@
+repos:
+  - repo: local
+    hooks:
+      - id: check-readme
+        name: Check GitHub math macros and reference tables
+        entry: python3 tables.py
+        language: system
+        files: ^(README\.md|tables\.py|results/.*\.(csv|json))$
+        pass_filenames: false
