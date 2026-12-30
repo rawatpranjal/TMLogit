@@ -1,0 +1,52 @@
+{
+  "normal": {
+    "log_error": 1.7763568394002505e-15,
+    "gradient_errors": {
+      "price": 4.0033754089563445e-10,
+      "loading": 5.193179219986632e-11,
+      "encoder.q": 4.717265241621638e-10,
+      "encoder.k": 2.6395880576776665e-10,
+      "encoder.rank": 1.8321358427782208e-11,
+      "encoder.v": 1.1067569083422768e-10,
+      "encoder.ff.0.weight": 0.0,
+      "encoder.ff.0.bias": 0.0,
+      "encoder.ff.2.weight": 1.9224510872106748e-11,
+      "encoder.ff.2.bias": 1.550497508162607e-10,
+      "head.weight": 3.666744685659751e-10,
+      "head.bias": 1.5097079142378789e-10
+    }
+  },
+  "class": {
+    "log_error": 1.7763568394002505e-15,
+    "gradient_errors": {
+      "price": 3.263913583850808e-10,
+      "locations": 8.292388997688249e-11,
+      "encoder.q": 2.4210236658321616e-10,
+      "encoder.k": 2.7010589240521882e-11,
+      "encoder.rank": 1.6058682248548672e-10,
+      "encoder.v": 8.330090783825739e-11,
+      "encoder.ff.0.weight": 0.0,
+      "encoder.ff.0.bias": 0.0,
+      "encoder.ff.2.weight": 3.2510229230897636e-10,
+      "encoder.ff.2.bias": 2.513352859168094e-10,
+      "head.weight": 2.702149615174676e-11,
+      "head.bias": 2.2021606760347368e-10
+    }
+  },
+  "mixture": {
+    "log_error": 1.7763568394002505e-15,
+    "gradient_errors": {
+      "price": 1.894235879262851e-10,
+      "encoder.q": 3.054292100810284e-10,
+      "encoder.k": 1.194778757266507e-10,
+      "encoder.rank": 3.3348278132006026e-10,
+      "encoder.v": 1.3770418139102958e-10,
+      "encoder.ff.0.weight": 0.0,
+      "encoder.ff.0.bias": 0.0,
+      "encoder.ff.2.weight": 2.996283221534668e-10,
+      "encoder.ff.2.bias": 2.2855495274143323e-10,
+      "head.weight": 4.1482256518676763e-10,
+      "head.bias": 9.644984810819324e-11
+    }
+  }
+}
