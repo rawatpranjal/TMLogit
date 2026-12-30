@@ -53,6 +53,14 @@ All six models train on the same 8,192 people. The generator uses the two target
 
 [The saved example](shoppers.json) contains both histories' values and the fitted taste distributions from the three mixed models above. The example menu sets centered prices to zero. Attribute 1 is −1.25 for brand A and +1.25 for brand B. Attribute 2 is −1.25 for running shoes and +1.25 for walking shoes. The code averages first-choice probabilities over tastes before any panel choices. It sums over classes exactly and uses 81 Gauss-Hermite nodes per dimension for each normal component.
 
+### Attention check
+
+[The diagnostic](../attention.py) reads the softmax weights used by the fitted [normal mixture](../mixture.py) in the prediction comparison. The simulator selects the second most recent event in the first category and the third most recent event in the second. The targets enter the check after training. The [attention graph](attention.png) shows both shoppers' shared weights. A hit requires the target to have a strictly higher weight than every other event.
+
+[The saved results](attention.json) include both 128-event weight vectors, hit counts, mean weight on the target, and a control. We set only the learned recency bias to zero in a copy of the fitted model. We score both models on the same held-out panels with 13 quadrature nodes per dimension and recompute the pair's first-choice probabilities with 81. This check isolates the role of order in this simulation.
+
+[The overview diagrams](../diagrams.py) show the [architecture](architecture.png) and [expected utility recovery](recovery.png). The recovery figure uses all 65,536 held-out options from the separate normal mixture recovery study.
+
 ## Numerical checks
 
-[checks.json](checks.json) records differences from direct probabilities and finite differences. [specification.json](specification.json) checks that a separate network can represent each recovery generator before estimation starts. See the [main README](../README.md) for the equations and table checks.
+[checks.json](checks.json) records differences from direct probabilities and finite differences. [specification.json](specification.json) checks that a separate network can represent each recovery generator before estimation starts. See the [study](../study.md) for model details. Run `python tables.py` from the repository root to check the reference tables. Pass a new full run directory to check a replication.
