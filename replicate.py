@@ -17,16 +17,18 @@ import nest_simulation
 from checks import checks, specification
 from comparison import compare
 from estimation import fit, predict
-from figures import COLUMNS, plot_recovery, recovery_points
+from figures import COLUMNS, plot_histories, plot_recovery, recovery_points
 from likelihood import PanelLogit
 from nest_checks import check_models
 from recovery import evaluate
+from shoppers import example
 from simulation import COMMON_SEED, SEED, common_sample, generate
 from tables import (
     ROOT,
     comparison_table,
     logit_table,
     recovery_table,
+    shopper_table,
     substitution_table,
 )
 
@@ -108,6 +110,9 @@ def comparison_study(models, logits, out):
     write_json(out / "logit_comparison.json", scores)
     fits = {model.family: fit(model, train, comparison=True)[0] for model in models}
     predictions = {family: predict(net, x) for family, net in fits.items()}
+    shoppers = example(x, predictions)
+    write_json(out / "shoppers.json", shoppers)
+    plot_histories(shoppers["history"], out)
     results, audits, cells = compare(x, bits, beta, predictions)
     write_json(out / "comparison.json", results)
     write_json(out / "audit.json", audits)
@@ -172,6 +177,7 @@ def run(models, *, comparison):
         tables.append(recovery_study(mixed, out))
     if comparison:
         tables.append(comparison_study(mixed, logits, out))
+        tables.append(shopper_table(out))
     report = "\n\n".join(tables) + "\n"
     (out / "tables.md").write_text(report)
     print(report)

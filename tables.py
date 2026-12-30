@@ -112,6 +112,23 @@ def substitution_table(root):
     )
 
 
+def format_shoppers(example):
+    rows = []
+    for family, pair in example["models"].items():
+        for i, row in enumerate(pair, 1):
+            means = [f"{b:.2f}" for b in row["mean"]]
+            p = row["p"]
+            shares = [f"**{v:.1%}**" if v == max(p) else f"{v:.1%}" for v in p]
+            rows.append([NAMES[family], str(i), *means, *shares])
+    return markdown(
+        ["Model", "Shopper", "Mean β₁", "Mean β₂", "A1", "A2", "B1", "B2"], rows
+    )
+
+
+def shopper_table(root):
+    return format_shoppers(json.loads((root / "shoppers.json").read_text()))
+
+
 def comparison_table(root):
     results = json.loads((root / "comparison.json").read_text())
     results.update(json.loads((root / "logit_comparison.json").read_text()))
@@ -169,11 +186,17 @@ def lint_math(readme):
 def check_readme(root):
     readme = (ROOT / "README.md").read_text()
     lint_math(readme)
-    for render in (logit_table, recovery_table, substitution_table, comparison_table):
+    for render in (
+        logit_table,
+        recovery_table,
+        substitution_table,
+        comparison_table,
+        shopper_table,
+    ):
         table = render(root)
         if table not in readme:
             raise SystemExit(f"README differs from {root}:\n{table}")
-    print(f"All four tables match the README at displayed precision ({root}).")
+    print(f"All five tables match the README at displayed precision ({root}).")
 
 
 if __name__ == "__main__":

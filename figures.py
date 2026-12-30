@@ -1,6 +1,7 @@
-"""True and recovered values on the same held-out histories and menus."""
+"""Plot recovery results and the two shoppers' event histories."""
 
 from matplotlib.figure import Figure
+from matplotlib.patches import Patch, Rectangle
 from matplotlib.ticker import MaxNLocator
 
 from evaluation import moments, unpack
@@ -90,3 +91,61 @@ def plot_recovery(rows, out, columns=COLUMNS):
             "True", y=0.125 / height, color="#1b3249", weight="bold", fontsize=13
         )
         fig.savefig(out / f"{name}.png")
+
+
+def plot_histories(history, out):
+    """Show every event value, marking only the positions where the two rows differ."""
+    fig = Figure(figsize=(12, 1.95), dpi=170)
+    ax = fig.add_axes((0.13, 0.24, 0.85, 0.73))
+    n = len(history["values"][0])
+    ax.set(xlim=(0, n + 1), ylim=(-0.52, 1.95))
+    ax.axis("off")
+    colors = ("#c8dfea", "#155782")
+    accent = "#bd4b0e"
+    for i, row in enumerate(history["values"]):
+        ax.bar(
+            range(1, n + 1),
+            0.72,
+            width=0.88,
+            bottom=0.64 - i,
+            color=[colors[int(v)] for v in row],
+        )
+        ax.text(
+            -1.4,
+            1 - i,
+            f"Shopper {i + 1}",
+            ha="right",
+            va="center",
+            color="#1b3249",
+            weight="bold",
+            fontsize=13,
+        )
+    for j in history["event_numbers"]:
+        ax.add_patch(
+            Rectangle(
+                (j - 0.69, -0.44),
+                1.38,
+                1.88,
+                fill=False,
+                edgecolor=accent,
+                linewidth=1.6,
+            )
+        )
+        ax.text(j, 1.55, str(j), ha="center", color=accent, weight="bold", fontsize=12)
+    for x, label, align in [(0, "Oldest", "left"), (n + 1, "Most recent", "right")]:
+        ax.text(x, -1.09, label, ha=align, color="#455769", fontsize=12)
+    handles = [Patch(color=c, label=f"Value {v}") for v, c in enumerate(colors)]
+    handles.append(
+        Patch(fill=False, edgecolor=accent, linewidth=1.6, label="Different value")
+    )
+    ax.legend(
+        handles=handles,
+        ncol=3,
+        loc="center",
+        bbox_to_anchor=(0.5, -0.17),
+        frameon=False,
+        handlelength=1,
+        fontsize=12,
+        labelcolor="#1b3249",
+    )
+    fig.savefig(out / "histories.png")
