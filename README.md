@@ -1,6 +1,6 @@
 # TMLogit · Transformer Mixed Logit
 
-TMLogit uses one transformer design for six choice models. Each model reads a shopper's history once to predict choices across eight trips.
+TMLogit compares six models of repeated choice. Each model uses a transformer to estimate tastes from an individual's history.
 
 ## System architecture
 
@@ -10,30 +10,26 @@ TMLogit uses one transformer design for six choice models. Each model reads a sh
 
 ## Recovery
 
-We simulate choices from a mixture of two normals and fit the same model. Each dot represents one shoe in a held-out menu. The dashed line marks exact recovery.
+Normal mixture · One point per held-out option · Dashed line for exact recovery
 
 ![True and estimated expected utility for the normal mixture, with errors for price, both attributes and their sum.](results/recovery.png)
 
 ## Same menu, different histories
 
-Two simulated shoppers see the same four shoes at equal prices. Their [histories](results/histories.png) have the same counts in every category and the same last 32 events. Only two earlier pairs of values switch places.
+![Two histories with identical category counts and final 32 events. Only the values at events 8, 41, 55 and 80 differ.](results/histories.png)
 
 ### Attention weights
 
-Orange marks the events the simulator uses to set the mixture weights. The [fitted mixture](results/README.md#attention-check) gives both shoppers the same attention weights because their category sequences match.
+![Both shoppers share the same attention weights. Orange marks the two target events. The right column shows how often each target ranks first in the holdout sample.](results/attention.png)
 
-![The two heads put the most weight on events 80 and 55. The right column shows how often the target ranks first across all held-out histories.](results/attention.png)
-
-### First choice
-
-The values at those events change the predicted mixture weights. A and B are brands. Each offers a running shoe (1) and a walking shoe (2). **Bold** marks the most likely choice.
+### First choice at equal prices · Normal mixture
 
 | Shopper | Values at 80, 55 | Mixture weights | A1 | A2 | B1 | B2 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | 1 | 0, 0 | 75.4% / 24.6% | **57.9%** | 14.4% | 7.8% | 19.8% |
 | 2 | 1, 1 | 19.9% / 80.1% | 15.7% | 7.8% | 16.1% | **60.5%** |
 
-[Removing the learned recency bias](results/README.md#attention-check) makes the two shoppers' choice probabilities match to six decimal places.
+[Menu and event swaps](results/README.md#two-shoppers) · [Recency check](results/README.md#attention-check) · [All three mixed models](study.md#same-menu-different-histories)
 
 ## Replication
 
@@ -46,6 +42,6 @@ uv pip install -r requirements.txt
 python replicate.py
 ```
 
-Run [`python shoppers.py --weights`](shoppers.py) for the saved example or [`python tables.py`](tables.py) to check the published tables.
+Weights [`python shoppers.py --weights`](shoppers.py) · Table checks [`python tables.py`](tables.py)
 
 [Study and comparisons](study.md) · [Results and checks](results/README.md) · [References](study.md#connections-to-the-literature) · [MIT license](LICENSE)

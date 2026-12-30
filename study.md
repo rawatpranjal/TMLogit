@@ -4,9 +4,7 @@
 
 ## The choice problem
 
-On each of eight shopping trips, a shopper chooses among four pairs of shoes. Two brands (A and B) each offer a running shoe (1) and a walking shoe (2). If the price of A1 rises, the shopper can switch to the same brand (A2), the same style (B1) or neither (B2).
-
-The shopper chooses the option with the highest utility. Price and two product attributes determine systematic utility $V$. Adding a random term gives total utility $U$.
+Each person chooses the option with the highest utility. Price and two product attributes determine systematic utility $V$. Adding a random term gives total utility $U$.
 
 ### From utility to choice probabilities
 
@@ -29,7 +27,7 @@ P_{itj}(\beta)=
 \frac{\exp V_{itj}(\beta)}{\sum_{m=1}^4 \exp V_{itm}(\beta)}.
 $$
 
-In ordinary logit, raising the price of A1 leaves the odds of choosing A2 over B1 unchanged. Nested models let those odds change when products share a brand or style. Mixed models allow shoppers with the same history to have different tastes.
+In ordinary logit, the odds of choosing one option over another depend only on those two options. Nested models allow substitution patterns to differ across groups. Mixed models allow people with the same history to have different tastes.
 
 ## Model and notation
 
@@ -151,7 +149,7 @@ The [moments grid](results/moments.png) plots $\bar\beta_i$ and the diagonal of 
 
 ## Parameter recovery
 
-We simulate choices from each model, fit that same model and compare its estimates with the known values for new shoppers. Each study uses one seed. In every plot, the horizontal axis shows the true value, the vertical axis shows the estimate and the dashed line marks equality.
+We simulate choices from each model, fit that same model and compare its estimates with the known values for held-out individuals. Each study uses one seed. In every plot, the horizontal axis shows the true value, the vertical axis shows the estimate and the dashed line marks equality.
 
 ### Logit and the two nested models
 
@@ -221,8 +219,6 @@ All six models fit choices from a mixture of two normals with no nests. Lower NL
 
 ### Same menu, different histories
 
-Two simulated shoppers see the same four shoes at equal prices. Their category queries, counts of zeros and ones in each category, and last 32 events are identical. Only two pairs of earlier values switch places. The means describe each shopper's predicted tastes. **Bold** marks the most likely first choice.
-
 ![The two histories differ only where events 8 and 55 exchange values and events 41 and 80 exchange values.](results/histories.png)
 
 | Model | Shopper | Mean β₁ | Mean β₂ | A1 | A2 | B1 | B2 |
@@ -234,7 +230,7 @@ Two simulated shoppers see the same four shoes at equal prices. Their category q
 | Two normal components | 1 | -0.64 | -0.39 | **57.9%** | 14.4% | 7.8% | 19.8% |
 | Two normal components | 2 | 0.75 | 0.45 | 15.7% | 7.8% | 16.1% | **60.5%** |
 
-[Run the example](shoppers.py) from the [saved fits](results/README.md#two-shoppers) with `python shoppers.py`. To raise the price of A1 for both shoppers, run `python shoppers.py --a1-price 0.5`.
+[Menu and event swaps](results/README.md#two-shoppers) · [Equal prices](shoppers.py) `python shoppers.py` · A1 price increase `python shoppers.py --a1-price 0.5`
 
 ## Connections to the literature
 

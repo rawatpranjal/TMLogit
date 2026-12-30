@@ -18,7 +18,7 @@ Run `python replicate.py` from the repository root to regenerate the tables and 
 
 The [recovery checks](../nest_evaluation.py) use absolute error below 0.03 for the price slope and 0.04 for each nest parameter. RMSE limits are 0.08 per taste coefficient and 0.10 per utility term including the total. Excess loss must be below 0.003 per choice. The paired standard error uses variation across people. For each query, we swap the target value with the fifth most recent value in its category. Among histories that change, the direction of each slope change must agree with the simulator more than 95% of the time.
 
-The substitution study reuses the cross-nested recovery fit and trains logit and nested logit on those same choices. Menu order is A1, A2, B1, B2. A and B denote brands. Styles 1 and 2 denote running and walking shoes. Each experiment raises one price by 0.5 from the original menu. Errors use all four changes per menu before averaging.
+The substitution study reuses the cross-nested recovery fit and trains logit and nested logit on those same choices. Each experiment raises one price by 0.5 from the original menu. Errors use all four changes per menu before averaging.
 
 ## Mixed logit recovery
 
@@ -49,15 +49,43 @@ All six models train on the same 8,192 people. The generator uses the two target
 
 ### Two shoppers
 
-[The example](../shoppers.py) uses the first holdout history where both swaps change a value and the two original target values differ. Selection uses only the history and queries. The two shoppers are variants of this one history. Swapping events 41 and 80 in category 4 gives shopper 1. Swapping events 8 and 55 in category 8 gives shopper 2. The [timeline](histories.png) counts from 1 at the oldest event. The target values at events 80 and 55 are both zero for shopper 1 and both one for shopper 2.
+| [History inputs](../shoppers.py) | Shopper 1 | Shopper 2 |
+| --- | --- | --- |
+| Base history | Holdout row 7 (zero-based) | Same |
+| Category queries | 4 and 8 | Same |
+| Event values exchanged | 41 and 80 in category 4 | 8 and 55 in category 8 |
+| Values at events 80 and 55 | 0, 0 | 1, 1 |
+| Counts by category and value | Unchanged | Unchanged |
+| Last 32 events | Unchanged | Unchanged |
 
-[The saved example](shoppers.json) contains both histories' values and the fitted taste distributions from the three mixed models above. The example menu sets centered prices to zero. Attribute 1 is −1.25 for brand A and +1.25 for brand B. Attribute 2 is −1.25 for running shoes and +1.25 for walking shoes. The code averages first-choice probabilities over tastes before any panel choices. It sums over classes exactly and uses 81 Gauss-Hermite nodes per dimension for each normal component.
+| [Menu](shoppers.json) | Brand | Style | Centered price | Attribute 1 | Attribute 2 |
+| --- | --- | --- | ---: | ---: | ---: |
+| A1 | A | Running | 0 | −1.25 | −1.25 |
+| A2 | A | Walking | 0 | −1.25 | +1.25 |
+| B1 | B | Running | 0 | +1.25 | −1.25 |
+| B2 | B | Walking | 0 | +1.25 | +1.25 |
+
+[Timeline](histories.png) · [Saved fits](shoppers.json) · [Choice probabilities](../study.md#same-menu-different-histories)
 
 ### Attention check
 
-[The diagnostic](../attention.py) reads the softmax weights used by the fitted [normal mixture](../mixture.py) in the prediction comparison. The simulator selects the second most recent event in the first category and the third most recent event in the second. The targets enter the check after training. The [attention graph](attention.png) shows both shoppers' shared weights. A hit requires the target to have a strictly higher weight than every other event.
+| [Diagnostic](../attention.py) | Specification |
+| --- | --- |
+| Model | [Normal mixture](../mixture.py) from the prediction comparison |
+| Selection | First holdout row with distinct target values and two swaps that each change a value |
+| Target per query | Second most recent event in the first category and third most recent in the second |
+| Event numbering | From 1 at the oldest event |
+| Hit | Target weight strictly higher than every other weight in the head |
+| Control | Fitted model with only the learned recency bias set to zero |
+| Panel score | 13 Gauss-Hermite nodes per dimension |
+| First choice | Prior tastes, exact class sum, 81 nodes per dimension for continuous components |
 
-[The saved results](attention.json) include both 128-event weight vectors, hit counts, mean weight on the target, and a control. We set only the learned recency bias to zero in a copy of the fitted model. We score both models on the same held-out panels with 13 quadrature nodes per dimension and recompute the pair's first-choice probabilities with 81. This check isolates the role of order in this simulation.
+| [First choice without recency bias](attention.json) | A1 | A2 | B1 | B2 |
+| --- | ---: | ---: | ---: | ---: |
+| Shopper 1 | 30.6% | 10.9% | 13.5% | 45.0% |
+| Shopper 2 | 30.6% | 10.9% | 13.5% | 45.0% |
+
+[Attention weights](attention.png) · [Holdout results](attention.json) · [Predictions with recency bias](../README.md#same-menu-different-histories)
 
 [The overview diagrams](../diagrams.py) show the [architecture](architecture.png) and [expected utility recovery](recovery.png). The recovery figure uses all 65,536 held-out options from the separate normal mixture recovery study.
 
