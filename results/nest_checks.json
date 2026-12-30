@@ -1,0 +1,59 @@
+{
+  "logit": {
+    "panel_error": 3.552713678800501e-15,
+    "gradient_errors": {
+      "price": 7.251088618431822e-12,
+      "encoder.q": 1.2345348892467412e-09,
+      "encoder.k": 8.160304966475795e-10,
+      "encoder.rank": 7.755469877412935e-10,
+      "encoder.v": 3.271116710834576e-10,
+      "encoder.ff.0.weight": 1.8050461125795891e-09,
+      "encoder.ff.0.bias": 3.856470698337944e-10,
+      "encoder.ff.2.weight": 2.9020630343268294e-10,
+      "encoder.ff.2.bias": 2.1712587283673201e-10,
+      "head.weight": 3.2428060237066347e-10,
+      "head.bias": 7.597122930746991e-10
+    },
+    "specification_error": 1.1102230246251565e-16,
+    "limits_and_relabeling": true
+  },
+  "nested": {
+    "panel_error": 3.552713678800501e-15,
+    "gradient_errors": {
+      "price": 3.1915519116409996e-09,
+      "raw_lambda": 1.4158842986944364e-09,
+      "encoder.q": 1.3555299018669364e-09,
+      "encoder.k": 1.7658507815709878e-09,
+      "encoder.rank": 1.5426775828997208e-10,
+      "encoder.v": 5.29254085002151e-10,
+      "encoder.ff.0.weight": 9.547613810667599e-10,
+      "encoder.ff.0.bias": 1.9019563701760944e-10,
+      "encoder.ff.2.weight": 1.3017487365818425e-09,
+      "encoder.ff.2.bias": 5.656106694118535e-10,
+      "head.weight": 5.715521389504374e-10,
+      "head.bias": 1.273678940094669e-09
+    },
+    "specification_error": 3.3306690738754696e-16,
+    "limits_and_relabeling": true
+  },
+  "cross": {
+    "panel_error": 7.105427357601002e-15,
+    "gradient_errors": {
+      "price": 8.931166917136579e-10,
+      "raw_lambda": 5.061906449554954e-10,
+      "brand_logit": 9.46784872724038e-10,
+      "encoder.q": 1.7416602014763694e-11,
+      "encoder.k": 2.3890848604990467e-09,
+      "encoder.rank": 9.028190972593109e-10,
+      "encoder.v": 3.7071945513389437e-10,
+      "encoder.ff.0.weight": 4.7763126787003785e-11,
+      "encoder.ff.0.bias": 1.3871126469666706e-11,
+      "encoder.ff.2.weight": 1.4275087778514717e-09,
+      "encoder.ff.2.bias": 1.957047857104044e-10,
+      "head.weight": 3.460378650288476e-10,
+      "head.bias": 2.674482857401017e-10
+    },
+    "specification_error": 3.3306690738754696e-16,
+    "limits_and_relabeling": true
+  }
+}

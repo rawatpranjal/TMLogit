@@ -2,10 +2,14 @@
   "python": "3.11.14",
   "numpy": "1.26.4",
   "scipy": "1.13.1",
+  "matplotlib": "3.10.8",
   "torch": "2.5.1",
   "recovery_seed": 8241,
   "comparison_seed": 7319,
   "models": [
+    "logit",
+    "nested",
+    "cross",
     "normal",
     "class",
     "mixture"

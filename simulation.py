@@ -148,7 +148,7 @@ def generate(family, split):
     return x._replace(choices=(u + eps).argmax(2)), dict(k=k, z=z, beta=beta, eps=eps)
 
 
-# Comparison: the same two-normal mixture for all three estimators.
+# Comparison: the same two-normal mixture for all six estimators.
 CENTER = np.array([1.25, 0.80])
 WIDTH = np.array([0.57, 0.68])
 

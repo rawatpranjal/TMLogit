@@ -1,4 +1,4 @@
-"""Independent quadrature and distribution moments, shared by both studies."""
+"""Independent quadrature and distribution moments for mixed logit."""
 
 import numpy as np
 from scipy.special import logsumexp

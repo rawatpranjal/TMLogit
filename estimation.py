@@ -1,11 +1,11 @@
-"""One optimizer for all three models. Only complete observed panels enter fit()."""
+"""One optimizer for all six models. Only complete observed panels enter fit()."""
 
 import copy
 import math
 
 import torch
 
-from likelihood import differences, grid, panel_logprob
+from likelihood import PanelLogit, differences, grid, panel_logprob
 from simulation import COMMON_SEED, SEED, swapped
 from transformer import prepare
 
@@ -22,7 +22,14 @@ def inputs(x):
 
 def fit(model, train, *, comparison=False):
     """Fit one model from scratch. Retain epoch 21 only for the recovery diagnostic."""
-    history, diff = inputs(train)
+    mixed = issubclass(model, PanelLogit)
+    n, occasions = train.choices.shape
+    if mixed:
+        history, diff = inputs(train)
+    else:
+        history = prepare(*train[:3])
+        menus = torch.from_numpy(train.menus)
+        choices = torch.from_numpy(train.choices)
     if comparison:
         seed, orders, floor = COMMON_SEED, COMPARISON, 0.001
     else:
@@ -33,15 +40,20 @@ def fit(model, train, *, comparison=False):
     optimizer = torch.optim.Adam(net.parameters(), lr=0.025)
     early = None
     for epoch, order in enumerate(orders, 1):
-        rule = grid(order, diff)
+        if mixed:
+            rule = grid(order, diff)
         total = 0.0
-        for j, idx in enumerate(torch.randperm(len(diff), generator=rng).split(BATCH)):
-            phase = (epoch - 1 + j * BATCH / len(diff)) / len(orders)
+        for j, idx in enumerate(torch.randperm(n, generator=rng).split(BATCH)):
+            phase = (epoch - 1 + j * BATCH / n) / len(orders)
             lr = floor + (0.025 - floor) / 2 * (1 + math.cos(math.pi * phase))
             optimizer.param_groups[0]["lr"] = lr
             optimizer.zero_grad(set_to_none=True)
-            log_mass, slopes = net(history.take(idx), rule)
-            loss = -panel_logprob(diff[idx], log_mass, slopes).mean() / diff.size(1)
+            h = history.take(idx)
+            if mixed:
+                panel = panel_logprob(diff[idx], *net(h, rule))
+            else:
+                panel = net(h, menus[idx], choices[idx])
+            loss = -panel.mean() / occasions
             loss.backward()
             torch.nn.utils.clip_grad_norm_(
                 net.parameters(), 1.0, error_if_nonfinite=True
@@ -49,15 +61,15 @@ def fit(model, train, *, comparison=False):
             optimizer.step()
             total += loss.item() * len(idx)
         print(
-            f"{model.family:8} epoch {epoch:2}  online loss {total / len(diff):.6f}"
+            f"{model.family:8} epoch {epoch:2}  online loss {total / n:.6f}"
             f"  price {net.price.item():.5f}",
             flush=True,
         )
-        if not comparison and epoch == 21:
+        if mixed and not comparison and epoch == 21:
             early = copy.deepcopy(net).eval()
 
     # Fix labels once per fitted model, without inspecting test data or true labels.
-    if not comparison:
+    if mixed and not comparison:
         calibration = history.take(slice(1024))
         for fitted in (early, net):
             with torch.no_grad():

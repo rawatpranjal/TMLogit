@@ -8,7 +8,14 @@ from simulation import truth
 from tables import NAMES
 from utility import terms
 
-COLORS = {"normal": "#14689a", "class": "#007867", "mixture": "#7146a1"}
+COLORS = {
+    "logit": "#14689a",
+    "nested": "#007867",
+    "cross": "#7146a1",
+    "normal": "#14689a",
+    "class": "#007867",
+    "mixture": "#7146a1",
+}
 COLUMNS = {
     "moments": ("Mean of β₁", "Mean of β₂", "Variance of β₁", "Variance of β₂"),
     "utility": ("Price", "Attribute 1", "Attribute 2", "Total"),
@@ -55,11 +62,11 @@ def panel(ax, actual, fitted, color, utility):
     ax.plot(limits, limits, color="#d76520", linewidth=1.3, linestyle=(0, (4, 3)))
 
 
-def plot_recovery(rows, out):
+def plot_recovery(rows, out, columns=COLUMNS):
     """Write one row per model, including when a model script runs on its own."""
     n = len(rows)
     height = 2.85 * n + 0.95
-    for name, titles in COLUMNS.items():
+    for name, titles in columns.items():
         fig = Figure(figsize=(12, height), dpi=170)
         axes = fig.subplots(n, len(titles), squeeze=False)
         fig.subplots_adjust(
@@ -73,7 +80,7 @@ def plot_recovery(rows, out):
         for row, (family, points) in zip(axes, rows.items(), strict=True):
             color = COLORS[family]
             for ax, (actual, fitted) in zip(row, points[name], strict=True):
-                panel(ax, actual, fitted, color, name == "utility")
+                panel(ax, actual, fitted, color, name != "moments")
             row[0].set_ylabel(NAMES[family], color=color, fontsize=11, weight="bold")
             row[0].yaxis.set_label_coords(-0.28, 0.5)
         for ax, title in zip(axes[0], titles, strict=True):

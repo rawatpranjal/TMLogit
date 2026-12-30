@@ -6,7 +6,9 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
+LOGITS = {"logit": "Logit", "nested": "Nested logit", "cross": "Cross-nested logit"}
 NAMES = {
+    **LOGITS,
     "normal": "Correlated normal",
     "class": "Two latent classes",
     "mixture": "Two normal components",
@@ -65,20 +67,66 @@ def recovery_table(root):
     )
 
 
+def logit_table(root):
+    recovery = json.loads((root / "logit_recovery.json").read_text())
+    rows = []
+    for family, row in recovery.items():
+        p = row["parameters"]
+        shared = [
+            f"{p[k]['fit']:.4f}" if k in p else "n/a"
+            for k in ("price", "lambda", "alpha")
+        ]
+        errors = [
+            *row["slope_rmse"],
+            *(row["utility_rmse"][k] for k in ("price", "x1", "x2", "total")),
+        ]
+        rows.append([NAMES[family], *shared, *(f"{v:.4f}" for v in errors)])
+    return markdown(
+        [
+            "Model",
+            "Price slope",
+            "λ",
+            "α",
+            "β₁",
+            "β₂",
+            "Price term",
+            "Attribute 1",
+            "Attribute 2",
+            "Total",
+        ],
+        rows,
+    )
+
+
+def substitution_table(root):
+    results = json.loads((root / "substitution.json").read_text())
+    rows = []
+    for family, row in results.items():
+        errors = [
+            row["changes"][k]["rmse"] if "changes" in row else 0.0
+            for k in ("own", "brand", "style", "neither")
+        ]
+        rows.append([NAMES[family], f"{row['nll']:.6f}", *(f"{v:.5f}" for v in errors)])
+    return markdown(
+        ["Model", "NLL", "Own", "Same brand", "Same style", "Neither"], rows
+    )
+
+
 def comparison_table(root):
     results = json.loads((root / "comparison.json").read_text())
+    results.update(json.loads((root / "logit_comparison.json").read_text()))
     audit = json.loads((root / "audit.json").read_text())
     rows = []
     for family, name in NAMES.items():
         s = results[family]
         values = [
             s["nll"],
-            audit[family]["nll"],
+            audit[family]["nll"] if family in audit else None,
             s["first"],
             s["fourth_prior"],
             s["fourth_post"],
         ]
-        rows.append([name, *(f"{v:.6f}" for v in values)])
+        rows.append([name, *(f"{v:.6f}" if v is not None else "n/a" for v in values)])
     return markdown(
         [
             "Model",
@@ -95,7 +143,7 @@ def comparison_table(root):
 # These commands rendered as MathML on the public GitHub page. Check new
 # commands in a browser before adding them. The Markdown API alone can miss errors.
 VERIFIED_MACROS = set(
-    """Pr Sigma bar begin beta ell end eta exp frac gamma in lambda lbrace ldots
+    """Pr Sigma alpha bar begin beta ell end eta exp frac gamma in lambda lbrace ldots
     left log mathcal mathrm mid mu pi prod qquad quad rbrace rho right sim sqrt
     sum text top underbrace varepsilon xi""".split()
 )
@@ -121,10 +169,11 @@ def lint_math(readme):
 def check_readme(root):
     readme = (ROOT / "README.md").read_text()
     lint_math(readme)
-    for table in (recovery_table(root), comparison_table(root)):
+    for render in (logit_table, recovery_table, substitution_table, comparison_table):
+        table = render(root)
         if table not in readme:
             raise SystemExit(f"README differs from {root}:\n{table}")
-    print(f"Both tables match the README at displayed precision ({root}).")
+    print(f"All four tables match the README at displayed precision ({root}).")
 
 
 if __name__ == "__main__":

@@ -1,4 +1,4 @@
-"""Run the three recovery studies and the common-population comparison."""
+"""Run six recovery studies and two comparisons on synthetic choice panels."""
 
 import csv
 import json
@@ -12,13 +12,23 @@ import numpy as np
 import scipy
 import torch
 
+import nest_evaluation
+import nest_simulation
 from checks import checks, specification
 from comparison import compare
 from estimation import fit, predict
-from figures import plot_recovery, recovery_points
+from figures import COLUMNS, plot_recovery, recovery_points
+from likelihood import PanelLogit
+from nest_checks import check_models
 from recovery import evaluate
 from simulation import COMMON_SEED, SEED, common_sample, generate
-from tables import ROOT, comparison_table, recovery_table
+from tables import (
+    ROOT,
+    comparison_table,
+    logit_table,
+    recovery_table,
+    substitution_table,
+)
 
 
 def write_json(path, obj):
@@ -54,10 +64,49 @@ def recovery_study(models, out):
     return recovery_table(out)
 
 
-def comparison_study(models, out):
+def logit_study(models, out, comparison):
+    results, points = {}, {}
+    for model in models:
+        family = model.family
+        net, _ = fit(model, nest_simulation.generate(family, "train"))
+        x = nest_simulation.generate(family, "holdout")
+        prediction = nest_evaluation.predict(net, x)
+        results[family], points[family] = nest_evaluation.recovery(net, x, prediction)
+        if family == "cross":
+            cross_fit = net, prediction
+            cross_holdout = x
+        print(f"{family} recovery checks: {results[family]['passed']}", flush=True)
+    write_json(out / "logit_recovery.json", results)
+    plot_recovery(points, out, {"logit_utility": COLUMNS["utility"]})
+    tables = [logit_table(out)]
+    if comparison:
+        train = nest_simulation.generate("cross", "train")
+        fits = {}
+        for model in models:
+            if model.family == "cross":
+                fits["cross"] = cross_fit
+            else:
+                net, _ = fit(model, train)
+                fits[model.family] = net, nest_evaluation.predict(net, cross_holdout)
+        responses, rows = nest_evaluation.substitution(cross_holdout, fits)
+        write_json(out / "substitution.json", responses)
+        plot_recovery(
+            rows, out, {"substitution": ("Own", "Same brand", "Same style", "Neither")}
+        )
+        tables.append(substitution_table(out))
+    return tables
+
+
+def comparison_study(models, logits, out):
     train, _, _ = common_sample("train")
-    fits = {model.family: fit(model, train, comparison=True)[0] for model in models}
     x, bits, beta = common_sample("holdout")
+    scores = {}
+    for model in logits:
+        net, _ = fit(model, train, comparison=True)
+        _, _, loss = nest_evaluation.predict(net, x)
+        scores[model.family] = nest_evaluation.scores(loss)
+    write_json(out / "logit_comparison.json", scores)
+    fits = {model.family: fit(model, train, comparison=True)[0] for model in models}
     predictions = {family: predict(net, x) for family, net in fits.items()}
     results, audits, cells = compare(x, bits, beta, predictions)
     write_json(out / "comparison.json", results)
@@ -111,11 +160,18 @@ def run(models, *, comparison):
             threads=torch.get_num_threads(),
         ),
     )
-    write_json(out / "checks.json", checks(models))
+    mixed = [m for m in models if issubclass(m, PanelLogit)]
+    logits = [m for m in models if not issubclass(m, PanelLogit)]
+    if logits:
+        write_json(out / "nest_checks.json", check_models(logits))
+    if mixed:
+        write_json(out / "checks.json", checks(mixed))
     print("Likelihood and gradient checks passed.", flush=True)
-    tables = [recovery_study(models, out)]
+    tables = logit_study(logits, out, comparison) if logits else []
+    if mixed:
+        tables.append(recovery_study(mixed, out))
     if comparison:
-        tables.append(comparison_study(models, out))
+        tables.append(comparison_study(mixed, logits, out))
     report = "\n\n".join(tables) + "\n"
     (out / "tables.md").write_text(report)
     print(report)
@@ -127,8 +183,14 @@ def recover(model):
 
 
 if __name__ == "__main__":
+    from cross_nested_logit import CrossNestedLogit
     from latent_class import LatentClass
+    from logit import Logit
     from mixture import Mixture
+    from nested_logit import NestedLogit
     from normal import Normal
 
-    run([Normal, LatentClass, Mixture], comparison=True)
+    run(
+        [Logit, NestedLogit, CrossNestedLogit, Normal, LatentClass, Mixture],
+        comparison=True,
+    )

@@ -35,6 +35,28 @@ def reference(net, h, x, order):
     return np.array(total)
 
 
+def gradient_errors(net, score, ll):
+    ll.sum().backward()
+    grad_errors = {}
+    for name, param in net.named_parameters():
+        if not torch.isfinite(param.grad).all():
+            raise ValueError(name)
+        # Check one dense direction in every parameter tensor.
+        direction = torch.randn_like(param)
+        direction /= direction.norm()
+        analytic = (param.grad * direction).sum().item()
+        with torch.no_grad():
+            saved = param.clone()
+            delta = 1e-5
+            param.copy_(saved + delta * direction)
+            plus = score().sum().item()
+            param.copy_(saved - delta * direction)
+            minus = score().sum().item()
+            param.copy_(saved)
+        grad_errors[name] = abs(analytic - (plus - minus) / (2 * delta))
+    return grad_errors
+
+
 def checks(models):
     torch.manual_seed(117)
     x, _, _ = pop.common_sample("train")
@@ -57,24 +79,7 @@ def checks(models):
 
         ll = score()
         error = np.max(np.abs(ll.detach().numpy() - reference(net, h, x, 5)))
-        ll.sum().backward()
-        grad_errors = {}
-        for name, param in net.named_parameters():
-            if not torch.isfinite(param.grad).all():
-                raise ValueError(name)
-            # Check one dense direction in every parameter tensor.
-            direction = torch.randn_like(param)
-            direction /= direction.norm()
-            analytic = (param.grad * direction).sum().item()
-            with torch.no_grad():
-                saved = param.clone()
-                delta = 1e-5
-                param.copy_(saved + delta * direction)
-                plus = score().sum().item()
-                param.copy_(saved - delta * direction)
-                minus = score().sum().item()
-                param.copy_(saved)
-            grad_errors[name] = abs(analytic - (plus - minus) / (2 * delta))
+        grad_errors = gradient_errors(net, score, ll)
         if not (error <= 1e-10 and all(e <= 1e-7 for e in grad_errors.values())):
             raise ArithmeticError((family, error, grad_errors))
         if net.encoder.rank.grad.norm() < 1e-6:
