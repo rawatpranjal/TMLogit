@@ -7,6 +7,7 @@ import tempfile
 from pathlib import Path
 from time import process_time
 
+import matplotlib
 import numpy as np
 import scipy
 import torch
@@ -14,6 +15,7 @@ import torch
 from checks import checks, specification
 from comparison import compare
 from estimation import fit, predict
+from figures import plot_recovery, recovery_points
 from recovery import evaluate
 from simulation import COMMON_SEED, SEED, common_sample, generate
 from tables import ROOT, comparison_table, recovery_table
@@ -38,9 +40,13 @@ def recovery_study(models, out):
         errors[family] = specification(model, train)
         fits[family] = fit(model, train)
     write_json(out / "specification.json", errors)
+    points = {}
     for family, (net, early) in fits.items():
         x, draws = generate(family, "holdout")
-        evaluate(family, x, draws, predict(net, x, early), table)
+        predictions = predict(net, x, early)
+        evaluate(family, x, draws, predictions, table)
+        points[family] = recovery_points(family, x, draws, predictions)
+    plot_recovery(points, out)
     for group, rows in table.items():
         write_csv(out / f"{group}.csv", rows)
     failed = [r for r in table["flags"] if not r["passed"]]
@@ -97,6 +103,7 @@ def run(models, *, comparison):
             python=platform.python_version(),
             numpy=np.__version__,
             scipy=scipy.__version__,
+            matplotlib=matplotlib.__version__,
             torch=torch.__version__,
             recovery_seed=SEED,
             comparison_seed=COMMON_SEED if comparison else None,
