@@ -163,6 +163,12 @@ The correlated normal has $K=1$ and $\pi_{i1}=1$. Both mixtures have $K=2$. Each
 - [Chen et al., *PinFM*, section 4.1, p. 5](https://arxiv.org/pdf/2507.12704v3#page=5) reuse sequence information across many candidate items. We reuse one history representation across menus and integration points. The two query heads and category ranks are specific to this simulation.
 - [Li et al., *A mixture density network-embedded logit model*, equations 22–27, PDF pp. 10–12 and 29](https://doi.org/10.1016/j.tre.2026.104940) motivate the neural mixture with diagonal component covariances. Their model uses demographics, a Gumbel-softmax approximation and independent draws across choices. Our version uses event histories, sums over both components exactly and holds one taste vector fixed per person.
 
+### Survey papers
+
+- Vass et al. (2022). [Accounting for Preference Heterogeneity in Discrete-Choice Experiments: An ISPOR Special Interest Group Report](https://doi.org/10.1016/j.jval.2022.01.012). *Value in Health*, 25(5), pp. 685 to 694.
+- Nouwens et al. (2025). [The Evolving Landscape of Discrete Choice Experiments in Health Economics: A Systematic Review](https://doi.org/10.1007/s40273-025-01495-y). *PharmacoEconomics*, 43, Table 6, p. 893.
+- van Cranenburgh et al. (2022). [Choice modelling in the age of machine learning - Discussion paper](https://doi.org/10.1016/j.jocm.2021.100340). *Journal of Choice Modelling*, 42, 100340, Table 2.
+
 ## License
 
 [MIT](LICENSE) · Pranjal Rawat
