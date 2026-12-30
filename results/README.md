@@ -1,13 +1,16 @@
 # Reference results
 
-These files contain aggregates from one seeded run per model and experiment. Run `python replicate.py` from the repository root to produce a separate set. [Software versions and seeds](recipe.json) apply to both studies.
+Run `python replicate.py` from the repository root to regenerate the tables and figures. See [versions and seeds](recipe.json) and the [pinned dependencies](../requirements.txt). CPU libraries can affect the final digits.
+
+[Each history](../simulation.py) contains six events per category for 16 categories, followed by 32 distractors. The two signals depend on the second most recent event in category A and the third most recent event in category B. Both studies evaluate 2,048 new people per model.
 
 ## Recovery on three separate populations
 
-The row label `class` refers to the two latent classes. Use epoch 28 for the final results. Epoch 21 shows the estimates before the two increases in quadrature order. Component indices start at zero in the files.
+Each model trains on 32,768 people. The generator uses soft attention over events. See `reads` and `HEAD` in [simulation.py](../simulation.py). The final fit uses epoch 28. Epoch 21 precedes the two increases in quadrature order. The label `class` means two latent classes. Component indices start at zero.
 
 | File | Contents |
 | --- | --- |
+| [moments.png](moments.png) · [utility.png](utility.png) | True and fitted values for every held-out history and option, plotted by [figures.py](../figures.py) |
 | [parameters.csv](parameters.csv) | Price, weights, centers, scales, conditional means, variances, covariance and correlation |
 | [utility.csv](utility.csv) | Price and attribute terms, centers, shocks, total utility and the effects of weight and center errors |
 | [cells.csv](cells.csv) | Parameter summaries by the two target bits |
@@ -21,10 +24,12 @@ In the utility file, `expected` compares conditional means. For `fixed_draw`, th
 
 ## Comparison on one population
 
+All three models train on the same 8,192 people. The generator uses the two target values directly. See `population` in [simulation.py](../simulation.py) and the two training schedules in [estimation.py](../estimation.py).
+
 - [comparison.json](comparison.json) gives average losses and paired differences. The `moment_rmse` order is mean 1, mean 2, variance 1, variance 2, covariance and correlation. Utility arrays give price, attribute 1, attribute 2 and total. The price experiment raises option zero's first-menu price by 0.5.
 - [comparison_cells.csv](comparison_cells.csv) gives conditional moments in the four groups defined by the target bits.
 - [audit.json](audit.json) compares the 13 and 41 node rules with an 81 node rule at fixed model weights. The largest change in an individual log probability can be much larger than the change in average loss.
 
 ## Numerical checks
 
-[checks.json](checks.json) records differences from direct probabilities and finite differences. [specification.json](specification.json) checks that a separate network can represent each recovery generator before estimation starts. The [main README](../README.md) describes both designs and how to check the tables.
+[checks.json](checks.json) records differences from direct probabilities and finite differences. [specification.json](specification.json) checks that a separate network can represent each recovery generator before estimation starts. See the [main README](../README.md) for the equations and table checks.
